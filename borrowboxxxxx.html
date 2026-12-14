@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BorrowBox – borrow, rent, buy and thrift nearby</title>
+<style>
+:root{--ink:#111214;--mut:#6d7078;--line:#e8e9ec;--bg:#fff;--s1:#dff4ee;--s2:#d6e8ff;--b1:#cfe3ff;--b2:#e6dcff;--b3:#ffe3d1;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Helvetica Neue",Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:rgba(255,255,255,.8);backdrop-filter:blur(14px);z-index:30}
+body[data-m=borrow]{--b1:#c9f1e4;--b2:#cfe3ff;--b3:#e3f6d8;--s1:#dff7ee;--s2:#d3e6ff}
+body[data-m=rent]{--b1:#ffdcbd;--b2:#fff0bd;--b3:#ffd3d3;--s1:#ffe9d3;--s2:#fff3cf}
+body[data-m=buy]{--b1:#ffcfe0;--b2:#e0d4ff;--b3:#cfe6ff;--s1:#ffe0ec;--s2:#e8defe}
+body[data-m=thrift]{--b1:#dccbff;--b2:#d2ecd0;--b3:#ffe0f0;--s1:#e9defe;--s2:#dcf0da}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:31;display:flex;align-items:center;gap:14px;padding:12px 4vw;background:rgba(255,255,255,.72);backdrop-filter:blur(16px);border-bottom:1px solid rgba(0,0,0,.05)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.links{display:flex;gap:4px;margin-left:auto}
+.links a{color:var(--mut);text-decoration:none;font-size:13px;padding:7px 10px;border-radius:99px;transition:.25s;white-space:nowrap}
+.links a:hover{color:var(--ink)}.links a.on{background:var(--ink);color:#fff}
+.pill{border:0;background:var(--ink);color:#fff;font:inherit;font-size:14px;padding:11px 20px;border-radius:99px;cursor:pointer;position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s;white-space:nowrap;flex:none}
+.pill:hover{transform:translateY(-2px);box-shadow:0 10px 24px -8px rgba(0,0,0,.4)}
+.pill.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.pill.sm{padding:9px 15px;font-size:13px}
+#saved{font-size:13px;color:var(--mut);white-space:nowrap}#saved b{color:var(--ink);display:inline-block}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:7vh 5vw 6vh;min-height:78vh}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+h1{font-size:clamp(40px,6.4vw,92px);line-height:.98;letter-spacing:-.045em;font-weight:500;margin:18px 0 22px}
+h1 i{font-style:normal;color:#9a9ca4}
+.lead{color:var(--mut);font-size:18px;line-height:1.5;max-width:30em}
+.search{display:flex;align-items:center;gap:6px;margin-top:32px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 22px;max-width:520px;box-shadow:0 12px 40px -16px rgba(0,0,0,.18);transition:box-shadow .3s,transform .3s}
+.search:focus-within{box-shadow:0 18px 50px -14px rgba(0,0,0,.3);transform:translateY(-2px)}
+.search input{flex:1;border:0;outline:0;font:inherit;font-size:16px;background:none;min-width:0;color:var(--ink)}
+.stats{display:flex;gap:36px;margin-top:40px;flex-wrap:wrap}.stats b{display:block;font-size:28px;font-weight:500;letter-spacing:-.03em}.stats span{font-size:13px;color:var(--mut)}
+.hero-photos{display:grid;grid-template-columns:1.06fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;width:100%;max-width:540px;justify-self:end;align-items:stretch}
+.hero-photo{margin:0;border-radius:16px;overflow:hidden;background:#f7f7f6;aspect-ratio:5/4}
+.hero-photo.tall{grid-row:1 / span 2;aspect-ratio:auto;min-height:0}
+.hero-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.hero-photo.sneakers img{object-position:center 62%}
+section.sec{padding:11vh 5vw 4vh}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap;margin-bottom:38px}
+.num{font-size:13px;color:var(--mut);letter-spacing:.08em}
+h2{font-size:clamp(32px,4.4vw,64px);line-height:1;letter-spacing:-.04em;font-weight:500;margin-top:12px;max-width:12em}
+.head p{color:var(--mut);max-width:24em;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.card{background:rgba(255,255,255,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-radius:26px;padding:10px 10px 16px;box-shadow:0 1px 0 #fff inset,0 18px 40px -26px rgba(20,20,40,.3);transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.card:hover{transform:translateY(-8px);box-shadow:0 30px 50px -26px rgba(20,20,40,.38)}
+.card.hide{display:none}
+.tile{position:relative;aspect-ratio:1/.85;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,var(--s1),var(--s2));overflow:hidden;--mx:50%;--my:40%}
+.tile::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.5),transparent 55%);transition:opacity .3s;z-index:2;pointer-events:none}
+.tile svg{width:46%;stroke:var(--ink);fill:none;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round;z-index:0;transition:transform .5s cubic-bezier(.2,.9,.3,1.3)}
+.tile img.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;transition:transform .5s cubic-bezier(.2,.9,.3,1.3)}
+.card:hover .tile img.ph{transform:scale(1.07)}
+.card:hover .tile svg{transform:translate(var(--ix,0px),calc(var(--iy,0px) - 6px)) scale(1.14) rotate(var(--ir,-4deg))}
+.badge{position:absolute;left:10px;top:10px;z-index:3;font-size:11px;background:rgba(255,255,255,.92);padding:5px 10px;border-radius:99px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(6px)}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:#2fb67a}
+.heart{position:absolute;right:10px;top:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);cursor:pointer;display:grid;place-items:center;transition:transform .25s;backdrop-filter:blur(6px)}
+.heart:hover{transform:scale(1.12)}.heart svg{width:16px;stroke:var(--ink);fill:none;stroke-width:1.8;transition:.25s}
+.heart.on svg{fill:#e5484d;stroke:#e5484d}.heart.on{animation:beat .45s}@keyframes beat{40%{transform:scale(1.35)}}
+.body{padding:14px 8px 0}.body h3{font-size:17px;font-weight:500;letter-spacing:-.02em}.sub{font-size:13px;color:var(--mut);margin:3px 0 14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.price{font-size:18px;letter-spacing:-.02em}.price small{color:var(--mut);font-size:12px}
+.opt{display:flex;gap:6px;margin-bottom:14px;align-items:center;font-size:12px;color:var(--mut)}
+.opt button{border:1px solid var(--line);background:#fff;color:var(--ink);width:26px;height:26px;border-radius:50%;cursor:pointer;transition:.2s}.opt button:hover{background:var(--ink);color:#fff}
+.opt .sz{width:auto;padding:0 11px;height:28px;border-radius:99px;font-size:12px}.opt .sz.on{background:var(--ink);color:#fff}
+.opt b{color:var(--ink);min-width:34px;text-align:center;font-weight:500}
+.empty{display:none;color:var(--mut);padding:30px 0}.empty.show{display:block}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{padding:30px;border-radius:26px;background:rgba(255,255,255,.7);border:1px solid #fff;backdrop-filter:blur(10px);transition:transform .35s}.step:hover{transform:translateY(-6px)}
+.step span{font-size:13px;color:var(--mut)}.step h3{font-size:24px;font-weight:500;letter-spacing:-.03em;margin:44px 0 10px}.step p{color:var(--mut);line-height:1.5;font-size:15px}
+.cta{margin:10vh 5vw 6vh;padding:9vh 6vw;border-radius:40px;background:rgba(255,255,255,.75);border:1px solid #fff;backdrop-filter:blur(14px);text-align:center;box-shadow:0 40px 80px -50px rgba(20,20,40,.4)}
+.cta h2{margin:12px auto 28px;max-width:11em}
+.cta form{display:flex;gap:6px;max-width:460px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:99px;padding:6px 6px 6px 22px}
+.cta input{flex:1;border:0;outline:0;font:inherit;background:none;min-width:0;color:var(--ink)}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:20px 5vw 40px;color:var(--mut);font-size:13px}
+.rv{opacity:0;transform:translateY(34px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}.rv.in{opacity:1;transform:none}
+#toast{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));transform:translate(-50%,140px);background:var(--ink);color:#fff;padding:13px 22px;border-radius:99px;font-size:14px;transition:transform .5s cubic-bezier(.2,.9,.3,1.2);z-index:50;max-width:90vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+#prog{position:fixed;left:0;top:0;height:3px;width:0;z-index:60;background:#111;transition:background .6s;border-radius:0 3px 3px 0}
+.card,.step{position:relative;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px));transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .35s,scale .25s;will-change:transform}
+.card:hover,.step:hover{--ty:-8px;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(var(--ty,0px))}
+.card.tilting,.step.tilting{transition:transform .12s linear,box-shadow .35s,scale .25s}
+.card:active,.step:active{scale:.97}
+.card::before,.step::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.75),transparent 48%);opacity:0;transition:opacity .3s;pointer-events:none;z-index:3}
+.card:hover::before,.step:hover::before{opacity:.9}
+.card:hover{box-shadow:0 40px 60px -28px rgba(20,20,40,.42),0 0 0 1px rgba(255,255,255,.9)}
+.pill{transition:transform .25s,box-shadow .25s,translate .25s cubic-bezier(.2,.8,.2,1)}
+.dot{position:fixed;width:14px;height:14px;border-radius:50%;background:#111214;pointer-events:none;z-index:70}.tile{cursor:zoom-in}#qv{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(255,255,255,.5);backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .3s}#qv.show{opacity:1;pointer-events:auto}.qb{position:relative;background:#fff;border-radius:30px;padding:12px 12px 22px;width:min(380px,90vw);box-shadow:0 40px 90px -30px rgba(20,20,40,.5);transform:scale(.85) translateY(30px);transition:transform .45s cubic-bezier(.2,.9,.3,1.3)}#qv.show .qb{transform:none}.qb .tile{aspect-ratio:1/.7;cursor:default}.qb h3{font-size:22px;font-weight:500;letter-spacing:-.03em;padding:16px 10px 0}.qb .sub{padding:0 10px}.qb .row{padding:0 10px}.qn{font-size:12px;color:var(--mut);padding:14px 10px 0}.x{position:absolute;right:22px;top:22px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:#fffd;font-size:20px;cursor:pointer}@media(max-width:1240px){#saved{display:none}}@media(max-width:1080px){.links{display:none}#acct{margin-left:auto}}@media(max-width:860px){.hero{grid-template-columns:1fr}.hero-photos{justify-self:start;max-width:520px}nav{justify-content:space-between}.steps{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.app{padding:6vh 5vw 8vh;max-width:1240px;margin:0 auto}.app h2{margin-top:8px}.app h3{font-weight:500;letter-spacing:-.02em}
+.app input:not([type=range]),.app select,.app textarea,.md input,.md select,.md textarea{border:1px solid var(--line);border-radius:14px;padding:10px 14px;font:inherit;width:100%;background:#fff;color:var(--ink);outline:0}
+.app label,.md label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+.pnl{background:rgba(255,255,255,.82);border:1px solid #fff;border-radius:22px;padding:20px;box-shadow:0 18px 40px -26px rgba(20,20,40,.3)}
+.tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:center;margin:0 0 14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 15px;cursor:pointer;font:inherit;font-size:13px;color:var(--ink);text-decoration:none}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:30px}.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin-top:18px}.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}
+.tile.big{aspect-ratio:1/.8;border-radius:28px;cursor:default}.tile{text-decoration:none}
+.tw{overflow-x:auto}.app table{width:100%;border-collapse:collapse;font-size:14px}.app td,.app th{padding:11px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.app th{color:var(--mut);font-weight:500}
+.tg{font-size:11px;padding:4px 10px;border-radius:99px;background:#eef0f3}.tg.Pending,.tg.Under,.tg.Silver{background:#fff3cd;color:#8a6100}.tg.Approved,.tg.Verified,.tg.Completed,.tg.Resolved,.tg.Platinum{background:#dff4ee;color:#0f7a56}.tg.Rejected,.tg.Starter{background:#fde2e2;color:#b42318}.tg.Gold{background:#dbeafe;color:#1d4ed8}
+.sbar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 6px}.sbar>i{display:block;height:100%;border-radius:99px;transition:width .4s ease}
+.sc-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:99px;font-size:13px;font-weight:500;text-decoration:none;border:1px solid var(--line);background:#fff;color:var(--ink)}.sc-chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tier-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.av{width:28px;height:28px;border-radius:50%;color:#fff;font-size:11px;display:inline-grid;place-items:center;vertical-align:middle;position:relative;overflow:hidden;font-weight:600;flex:none}.av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.av.md{width:52px;height:52px;font-size:18px}.av.lg{width:72px;height:72px;font-size:26px}
+.ow-card{display:flex;flex-direction:column;gap:12px;margin-top:12px}.ow-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:13px;padding-top:10px;border-top:1px solid var(--line)}.ow-grid div span{display:block;font-size:11px;color:var(--mut)}.ow-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fb67a;margin-right:5px;vertical-align:middle}@media(max-width:540px){.ow-grid{grid-template-columns:1fr}}
+.upz{border:2px dashed var(--line);border-radius:20px;padding:24px;text-align:center;cursor:pointer;background:#fafbfc;transition:.2s;margin-top:6px}.upz:hover,.upz.drag{border-color:var(--ink);background:var(--s1)}
+.up-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:12px}
+.up-th{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid var(--line)}.up-th img{width:100%;height:100%;object-fit:cover;display:block}.up-th button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(17,18,20,.8);color:#fff;cursor:pointer;font-size:13px;line-height:1}.up-th span{position:absolute;left:5px;bottom:5px;font-size:10px;background:rgba(255,255,255,.92);padding:2px 7px;border-radius:99px}
+.thumbs{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.thumbs img{width:64px;height:52px;object-fit:cover;border-radius:12px;cursor:pointer;border:2px solid transparent;opacity:.75;transition:.2s}.thumbs img.on{border-color:var(--ink);opacity:1}
+.stat b{display:block;font-size:30px;font-weight:500;letter-spacing:-.03em}.mut{color:var(--mut);font-size:14px}.sep{padding:10px 0;border-bottom:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;font-size:13px}.cal b{padding:8px 0;border-radius:10px;background:var(--s1);font-weight:400}.cal b.x{background:#fde2e2;color:#b42318;text-decoration:line-through}
+.rg{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;font-size:30px;flex:none}.rg span{background:#fff;width:100px;height:100px;border-radius:50%;display:grid;place-items:center}
+.br{display:flex;align-items:end;gap:8px;height:120px;margin-bottom:26px}.br div{flex:1;background:var(--ink);border-radius:8px 8px 0 0;position:relative;min-height:4px}.br span{position:absolute;bottom:-20px;font-size:11px;color:var(--mut);left:0;right:0;text-align:center}
+.ov{position:fixed;inset:0;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);display:grid;place-items:center;z-index:80;padding:16px}.md{background:#fff;border-radius:28px;padding:26px;width:min(440px,100%);box-shadow:0 40px 90px -30px rgba(20,20,40,.5);max-height:90vh;overflow:auto}
+.dd{position:fixed;top:66px;right:5vw;width:300px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 50px -20px rgba(20,20,40,.35);padding:8px;z-index:70}.dd>*{display:block;padding:10px 12px;border-radius:12px;font-size:14px;cursor:pointer;color:var(--ink);text-decoration:none}.dd>*:hover{background:#f4f5f7}.dd .un{background:var(--s1)}.dd small{display:block;color:var(--mut)}
+#acct{display:flex;gap:6px;align-items:center;white-space:nowrap}@media(max-width:860px){.two{grid-template-columns:1fr}}@media(max-width:540px){#acct .sc-chip{display:none}}
+a.pill,a.chip,.tile,.app a.tile{text-decoration:none}a.pill{color:#fff;display:inline-block}a.pill.ghost{color:var(--ink)}.tile .badge{color:var(--ink)}.app a{color:inherit}
+</style>
+</head>
+<body data-m="borrow">
+<div id="prog"></div>
+
+<nav>
+  <a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 48 48" fill="none" stroke="#111214" stroke-width="2.6" stroke-linejoin="round"><path d="M6 15 24 6l18 9v18L24 42 6 33z"/><path d="M6 15l18 9 18-9M24 24v18"/></svg>BorrowBox</a>
+  <div class="links" id="links"><a href="#borrow">Borrow</a><a href="#rent">Rent</a><a href="#buy">Buy &amp; Sell</a><a href="#thrift">Thrift</a><a href="#how">How it works</a><a href="#browse">Browse</a><a href="#circles">Circles</a><a href="#profiles">Members</a></div>
+  <span id="saved">Saved <b id="sc">0</b> · Bag <b id="bc">0</b></span>
+  <span id="acct"></span><button class="pill sm" id="list">List an item</button>
+</nav>
+
+<main id="top">
+<div class="hero">
+  <div>
+    <div class="eyebrow rv">Peer-to-peer · Hyperlocal</div>
+    <h1 class="rv">Own less.<br><i>Access</i> more.</h1>
+    <p class="lead rv">Borrow tools, rent gear, buy pre-loved and thrift clothing, all from people in your neighbourhood.</p>
+    <div class="search rv"><input id="q" placeholder="Search drills, cameras, jackets…" autocomplete="off"><button class="pill" id="go">Search</button></div>
+    <div class="stats rv"><div><b data-n="2400">0</b><span>items nearby</span></div><div><b data-n="18">0</b><span>neighbourhoods</span></div><div><b data-n="0">0</b><span>cost to borrow</span></div></div>
+  </div>
+  <div class="hero-photos rv" aria-label="Real items shared by neighbours">
+    <figure class="hero-photo tall"><img src="images/hero-camera.jpg" alt="DSLR camera on a wooden desk in natural window light"></figure>
+    <figure class="hero-photo"><img src="images/hero-jacket.jpg" alt="Neatly folded denim jacket on a wooden table in daylight"></figure>
+    <figure class="hero-photo sneakers"><img src="images/hero-sneakers.jpg" alt="Everyday sneakers on a clean wood floor"></figure>
+  </div>
+</div>
+
+<div id="secs"></div>
+
+<section class="sec" id="how" data-m="borrow">
+  <div class="head rv"><div><span class="num">05 — How it works</span><h2>Three steps. No middlemen.</h2></div></div>
+  <div class="steps">
+    <div class="step rv"><span>01</span><h3>Find</h3><p>Search by item or browse sections to see what your neighbours are sharing.</p></div>
+    <div class="step rv"><span>02</span><h3>Connect</h3><p>Request, reserve or make an offer. Chat opens instantly with the owner.</p></div>
+    <div class="step rv"><span>03</span><h3>Meet &amp; swap</h3><p>Pick up nearby, use it, return it, and rate the experience.</p></div>
+  </div>
+</section>
+
+<div class="cta rv">
+  <span class="eyebrow">Early access</span>
+  <h2>Make your shelf useful.</h2>
+  <form id="ef"><input id="em" type="email" placeholder="you@email.com" required><button class="pill">Join the waitlist</button></form>
+</div>
+</main>
+<div id="app" class="app" style="display:none"></div>
+<footer><span>© 2026 BorrowBox. Demo concept.</span><span>Borrow · Rent · Buy · Thrift</span></footer>
+<div id="qv"><div class="qb"><button class="x" aria-label="Close">×</button><div class="qt tile"></div><h3></h3><div class="qs sub"></div><div class="row"><span class="price qp"></span><button class="pill sm" id="qact">Message owner</button></div><p class="qn">Verified neighbour · usually replies in 10 minutes</p></div></div>
+<div id="toast"></div>
+
+<script>
+const IC={
+drill:'<path d="M8 18h22a4 4 0 0 1 4 4v4H8z"/><path d="M34 22h8M14 26v12h8V26"/>',
+tent:'<path d="M6 38 24 10l18 28z"/><path d="M24 10v28M17 38l7-12 7 12"/>',
+book:'<path d="M8 10h13a3 3 0 0 1 3 3v25a3 3 0 0 0-3-3H8zM40 10H27a3 3 0 0 0-3 3v25a3 3 0 0 1 3-3h13z"/>',
+camera:'<rect x="6" y="14" width="36" height="24" rx="4"/><circle cx="24" cy="26" r="7"/><path d="M17 14l2-4h10l2 4"/>',
+bike:'<circle cx="12" cy="32" r="8"/><circle cx="36" cy="32" r="8"/><path d="M12 32l7-14h11l6 14M19 18l7 14M28 14h5"/>',
+speaker:'<rect x="12" y="6" width="24" height="36" rx="5"/><circle cx="24" cy="29" r="7"/><circle cx="24" cy="14" r="2"/>',
+laptop:'<rect x="10" y="12" width="28" height="20" rx="2"/><path d="M4 38h40"/>',
+phones:'<path d="M8 28v-4a16 16 0 0 1 32 0v4"/><rect x="6" y="28" width="8" height="12" rx="3"/><rect x="34" y="28" width="8" height="12" rx="3"/>',
+jacket:'<path d="M17 8 6 14l3 10 6-2v18h18V22l6 2 3-10-11-6c-1 4-4 6-7 6s-6-2-7-6z"/>',
+shoe:'<path d="M6 30c8 0 8-8 10-14l6 3c3 2 8 3 14 5 4 1 6 3 6 7v3H6z"/><path d="M6 36h36"/>',
+bag:'<path d="M10 16h28l3 24H7z"/><path d="M17 16a7 7 0 0 1 14 0"/>',
+sofa:'<path d="M8 22a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v8H8z"/><path d="M6 24v12h36V24M12 36v4M36 36v4"/>',
+dress:'<path d="M19 6h10l-2 12 9 24H12l9-24z"/>',
+phone:'<rect x="14" y="5" width="20" height="38" rx="4"/><path d="M21 38h6"/>'};
+const uimg=(id,w=700)=>`https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
+const IM={
+ drill:uimg('1504148455328-c376907d081c'),tent:uimg('1504280390367-361c6d9f38f4'),book:uimg('1497633762265-9d179a990aa6'),
+ speaker:uimg('1511499271651-073325718d90'),camera:uimg('1593449651424-adb56e5001aa'),bike:uimg('1485965120184-e220f721d03e'),
+ laptop:uimg('1499678329028-101435549a4e'),sofa:uimg('1555041469-a586c61ea9bc'),phones:uimg('1505740420928-5e560c06d30e'),
+ jacket:uimg('1485811661309-ab85183a729c'),dress:uimg('1572804013309-59a88b7e92f1'),shoe:uimg('1499321889027-736489e2f5a5'),
+ bag:uimg('1544816155-12df9643f363'),calc:uimg('1594980596870-8aa52a78d8cd'),table:uimg('1519219788971-8d9797e0928e'),
+ proj:uimg('1517604931442-7e0c8ed2963c'),bat:uimg('1593341646782-e0b495cffc6d'),pack:uimg('1523469202498-5aca1ea1184b'),
+ chair:uimg('1580481077494-e3299ac2569e'),scoot:uimg('1594054763281-0946baaad462')
+};
+const imgTag=(src,alt='')=>src?`<img class="ph" src="${src}" alt="${alt}" loading="lazy" onerror="this.remove()">`:'';
+const svg=k=>`<svg viewBox="0 0 48 48">${IC[k]}</svg>`;
+const S=[
+{id:'borrow',n:'01',t:'Borrow what you need.<br>Return when done.',p:'Free to borrow from neighbours. Great for things you need once.',items:[['drill','Cordless drill','Priya · 0.4 km','Available today',IM.drill],['tent','Two-person tent','Arun · 1.2 km','Back Friday',IM.tent],['book','Engineering textbooks','Divya · 0.2 km','Available today',IM.book],['speaker','Bluetooth speaker','Sana · 1.5 km','Available today',IM.speaker]]},
+{id:'rent',n:'02',t:'Rent gear by the day.',p:'Pay only for the days you use it. Refundable deposit held securely.',items:[['camera','Mirrorless camera','Ravi · 1 km',350,IM.camera],['bike','Mountain bike','Lakshmi · 0.6 km',200,IM.bike],['laptop','Editing laptop','Nisha · 0.9 km',500,IM.laptop],['sofa','Event seating set','Hari · 3 km',300,IM.sofa]]},
+{id:'buy',n:'03',t:'Buy and sell<br>pre-loved.',p:'Good things deserve a second owner. List in under a minute.',items:[['phones','Wireless headphones','Ishaan · 0.5 km',1800,'Like new',IM.phones],['sofa','Two-seater sofa','Geeta · 2.4 km',6200,'Good',IM.sofa],['laptop','Used laptop','Anand · 1.3 km',24000,'Good',IM.laptop],['bike','City e-scooter','Dev · 1.9 km',14000,'Like new',IM.scoot]]},
+{id:'thrift',n:'04',t:'Thrift clothing<br>with a story.',p:'Curated second-hand fashion from people nearby. Sustainable by design.',items:[['jacket','Denim jacket','Cotton · 0.3 km',650,IM.jacket],['dress','Floral kurti','Rayon · 0.8 km',280,IM.dress],['shoe','White sneakers','UK 8 · 1.1 km',900,IM.shoe],['bag','Canvas tote','0.4 km',200,IM.bag]]}];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const heart='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.700-8 11-8 11z"/></svg>';
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+function card(s,it,i,anim=true){
+ const [ic,ti,su,x,y,z]=it;let pr,op='',ac,photo=s.id=='buy'?z:y,pid=s.id=='buy'?it[6]:it[5],id=pid?'u'+pid:s.id+i;
+ if(s.id=='borrow'){pr='<span class="price">Free</span>';ac='Request'}
+ else if(s.id=='rent'){pr=`<span class="price" data-pr>${rs(x)}<small> / day</small></span>`;op=`<div class="opt"><button data-d="-1">−</button><b data-db>1 day</b><button data-d="1">+</button><span>+ deposit ${rs(x*2)}</span></div>`;ac='Reserve'}
+ else if(s.id=='buy'){pr=`<span class="price">${rs(x)}</span>`;ac='Buy'}
+ else{pr=`<span class="price">${rs(x)}</span>`;op='<div class="opt">'+['S','M','L'].map((sz,j)=>`<button class="sz ${j==1?'on':''}" data-sz>${sz}</button>`).join('')+'</div>';ac='Add to bag'}
+ const badge=s.id=='borrow'?x:s.id=='buy'?y:s.id=='rent'?'Available':'';
+ const pidAttr=pid?` data-pid="${pid}"`:'';
+ return `<div class="card ${anim?'rv':''}" data-id="${id}"${pidAttr} data-name="${ti}" data-s="${s.id}" data-base="${x||0}" data-days="1"><div class="tile">${badge?`<span class="badge">${badge}</span>`:''}<button class="heart" aria-label="Save">${heart}</button>${imgTag(photo,ti)}${svg(ic)}</div><div class="body"><h3>${ti}</h3><div class="sub">${su}</div>${op}<div class="row">${pr}<button class="pill sm" data-act>${ac}</button></div></div></div>`}
+function renderSecs(init,mineSrc=[]){
+ $('#secs').innerHTML=S.map(s=>{
+  const mine=mineSrc.filter(p=>(p.type=='SELL'?'buy':p.type.toLowerCase())==s.id).map(p=>s.id=='borrow'?[p.ic,p.name,`${p.owner} · ${p.loc}`,p.cond,p.img||IM[p.ic],p.id]:s.id=='buy'?[p.ic,p.name,`${p.owner} · ${p.loc}`,p.price,p.cond,p.img||IM[p.ic],p.id]:[p.ic,p.name,`${p.owner} · ${p.loc}`,p.price,p.img||IM[p.ic],p.id]);
+  const list=[...mine,...s.items];
+  return `<section class="sec" id="${s.id}" data-m="${s.id}"><div class="head ${init?'rv':''}"><div><span class="num">${s.n} — ${s.id=='buy'?'BUY & SELL':s.id.toUpperCase()}</span><h2>${s.t}</h2></div><p>${s.p}</p></div><div class="grid">${list.map((it,i)=>card(s,it,i,init)).join('')}</div><div class="empty">No matches in this section.</div></section>`;
+ }).join('');
+ if(!init)$$('section.sec').forEach(s=>so.observe(s));
+}
+renderSecs(true,[]);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2400)};
+let sv=new Set();
+$('#secs').addEventListener('click',e=>{
+ const c=e.target.closest('.card');if(!c)return;const id=c.dataset.id,m=c.dataset.s,nm=c.dataset.name;
+ const h=e.target.closest('.heart');
+ if(h){h.classList.toggle('on');h.classList.contains('on')?sv.add(id):sv.delete(id);const sc=$('#sc');sc.textContent=sv.size;sc.animate([{transform:'scale(1.6)'},{transform:'scale(1)'}],{duration:300});return}
+ if(e.target.closest('.tile')){qv(c);return}
+ const d=e.target.closest('[data-d]');
+ if(d){const n=Math.max(1,Math.min(14,+c.dataset.days+ +d.dataset.d));c.dataset.days=n;c.querySelector('[data-db]').textContent=n+(n>1?' days':' day');const p=c.querySelector('[data-pr]');p.innerHTML=rs(c.dataset.base*n)+'<small> total</small>';p.animate([{opacity:.3,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260});return}
+ const z=e.target.closest('[data-sz]');if(z){c.querySelectorAll('[data-sz]').forEach(x=>x.classList.remove('on'));z.classList.add('on');return}
+ const a=e.target.closest('[data-act]');
+ if(a){const done=a.dataset.done;if(done)return;a.dataset.done=1;const lab=a.textContent;{fly(a)}
+  a.textContent={borrow:'Requested ✓',rent:'Reserved ✓',buy:'Chat opened ✓',thrift:'In bag ✓'}[m];
+  toast({borrow:`Request sent for ${nm}.`,rent:`${nm} reserved for ${c.dataset.days} day(s).`,buy:`Chat opened with the seller of ${nm}.`,thrift:`${nm} added to your bag.`}[m]);
+  setTimeout(()=>{a.textContent=lab;delete a.dataset.done},3200)}
+});
+
+function filt(){const q=$('#q').value.trim().toLowerCase();let first=null;$$('#secs section').forEach(s=>{let n=0;s.querySelectorAll('.card').forEach(c=>{const ok=!q||c.dataset.name.toLowerCase().includes(q)||c.dataset.s.includes(q);c.classList.toggle('hide',!ok);if(ok)n++});s.querySelector('.empty').classList.toggle('show',!n);if(n&&!first&&q)first=s});return first}
+$('#q').addEventListener('input',filt);
+$('#go').onclick=()=>{const f=filt();if(f)f.scrollIntoView({behavior:'smooth'});else if($('#q').value)toast('Nothing nearby yet. Be the first to list it.');else $('#borrow').scrollIntoView({behavior:'smooth'})};
+$('#q').addEventListener('keydown',e=>{if(e.key=='Enter')$('#go').click()});
+$('#list').onclick=()=>toast('Listing flow: photo, price, availability. About 30 seconds.');
+$('#ef').onsubmit=e=>{e.preventDefault();toast('You’re on the list. We’ll be in touch soon.');$('#em').value=''};
+const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){const t=x.target;t.classList.add('in');io.unobserve(t);setTimeout(()=>{t.classList.remove('rv','in');t.style.transitionDelay=''},1600)}}),{threshold:.12});
+$$('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%4)*70+'ms';io.observe(el)});
+const so=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){document.body.dataset.m=x.target.dataset.m;$$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+x.target.id))}}),{rootMargin:'-45% 0px -45% 0px'});
+$$('section.sec').forEach(s=>so.observe(s));
+$$('[data-n]').forEach(el=>{const t=+el.dataset.n;let v=0;const st=performance.now();(function f(n){const p=Math.min(1,(n-st)/1400);el.textContent=Math.round(t*(1-Math.pow(1-p,3))).toLocaleString('en-IN')+(t==2400?'+':'');if(p<1)requestAnimationFrame(f)})(st)});
+const SP={borrow:['#6fd3b4','#8fb8ff','#b7e48f'],rent:['#ffb36b','#ffd259','#ff9c9c'],buy:['#ff8fb3','#b79dff','#8fc4ff'],thrift:['#b18cff','#9fd69a','#ff9ccd']};
+const PAL=()=>SP[document.body.dataset.m];
+function tilt(e){const c=e.target.closest&&e.target.closest('.card,.step');if(!c)return;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;c.classList.add('tilting');c.style.setProperty('--ry',(px-.5)*16+'deg');c.style.setProperty('--rx',(.5-py)*16+'deg');c.style.setProperty('--gx',px*100+'%');c.style.setProperty('--gy',py*100+'%');const t=e.target.closest('.tile');if(t){const q=t.getBoundingClientRect(),tx=(e.clientX-q.left)/q.width,ty=(e.clientY-q.top)/q.height;t.style.setProperty('--mx',tx*100+'%');t.style.setProperty('--my',ty*100+'%');t.style.setProperty('--ix',(tx-.5)*24+'px');t.style.setProperty('--iy',(ty-.5)*18+'px');t.style.setProperty('--ir',(tx-.5)*16+'deg')}}
+function untilt(c){c.classList.remove('tilting');['--rx','--ry'].forEach(p=>c.style.removeProperty(p));const t=c.querySelector('.tile');if(t)['--ix','--iy','--ir'].forEach(p=>t.style.removeProperty(p))}
+document.addEventListener('pointermove',tilt);
+document.addEventListener('pointerout',e=>{const c=e.target.closest&&e.target.closest('.card,.step');if(c&&!c.contains(e.relatedTarget))untilt(c)});
+document.addEventListener('pointerup',e=>{if(e.pointerType!='mouse')setTimeout(()=>$$('.tilting').forEach(untilt),350)});
+document.addEventListener('pointerdown',e=>{tilt(e)});
+document.addEventListener('pointermove',e=>{if(e.pointerType!='mouse')return;const b=e.target.closest&&e.target.closest('.pill');$$('.pill').forEach(p=>{if(p!==b&&p.style.translate)p.style.translate=''});if(b){const r=b.getBoundingClientRect();b.style.translate=`${(e.clientX-r.left-r.width/2)*.28}px ${(e.clientY-r.top-r.height/2)*.4}px`}});
+addEventListener('scroll',()=>{const h=document.documentElement,pr=$('#prog');pr.style.width=scrollY/((h.scrollHeight-innerHeight)||1)*100+'%';pr.style.background=PAL()[0]},{passive:true});
+function fly(el){const r=el.getBoundingClientRect(),t=$('#bc').getBoundingClientRect(),d=document.createElement('i');d.className='dot';d.style.left=r.left+r.width/2+'px';d.style.top=r.top+r.height/2+'px';document.body.appendChild(d);const dx=t.left-r.left-r.width/2,dy=t.top-r.top-r.height/2;d.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx/2}px,-90px) scale(1.2)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(.3)`}],{duration:800,easing:'ease-in-out'}).onfinish=()=>{d.remove();const b=$('#bc');b.textContent=+b.textContent+1;b.animate([{transform:'scale(1.8)'},{transform:'scale(1)'}],{duration:350})}}
+function qv(c){const m=$('#qv'),b=+c.dataset.base||0,req=c.dataset.s=='rent'?(b>=400?75:b>=250?65:55):55,sc=scoreData(),qi=c.querySelector('.tile img.ph');m.querySelector('.qt').innerHTML=(qi?qi.outerHTML:'')+c.querySelector('.tile svg').outerHTML;m.querySelector('h3').textContent=c.dataset.name;m.querySelector('.qs').textContent=c.querySelector('.sub').textContent;m.querySelector('.qp').innerHTML=c.querySelector('.price').innerHTML;const pid=c.dataset.pid;m.querySelector('.qn').innerHTML=(ST.user?`Min. Borrow Score: <b>${req}</b> · Your score: <b>${sc.score}</b> (${sc.score>=req?'Eligible · '+sc.tier.depText:'Higher deposit may apply'})`:`Min. Borrow Score: <b>${req}</b> · <a href="#score" onclick="cq()" style="color:inherit">Check your Borrow Score</a>`)+(pid?` · <a href="#item-${pid}" onclick="cq()" style="color:inherit">Full details →</a>`:'');m.classList.add('show')}
+const cq=()=>$('#qv').classList.remove('show');
+$('#qv').addEventListener('click',e=>{if(e.target.id=='qv'||e.target.closest('.x'))cq()});
+$('#qact').onclick=()=>{cq();toast('Message sent. They usually reply within 10 minutes.')};
+addEventListener('keydown',e=>{if(e.key=='Escape')cq()});
+/* ===== Marketplace views (ported from the demo) ===== */
+const LOC=['ABC Engineering College','Green Valley Hostel','XYZ University','City Apartments'],CON=['Like new','Excellent','Good','Fair'],CATS=['Electronics','Books','Fashion','Furniture','Sports','Cameras','Tools','Accessories'],CI={Electronics:'laptop',Books:'book',Fashion:'jacket',Furniture:'sofa',Sports:'bike',Cameras:'camera',Tools:'drill',Accessories:'bag'};
+const ua=(id)=>`https://images.unsplash.com/photo-${id}?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80`;
+const USERS=[
+ {id:'priya',name:'Priya Sharma',short:'Priya S.',loc:LOC[0],dept:'B.Tech CSE · 3rd Year',role:'Camera & Tech sharer',bio:'Photography club coordinator. I keep my camera lenses, drills, and lab kits in padded cases and love lending to verified campus neighbours.',since:2022,score:96,deals:34,rate:'4.9 ★ (28 reviews)',repeat:'11 repeat borrowers',reply:'~6 mins',respRate:'100% response rate',onTime:'99%',active:'Online now',hostel:'Block B · Near Central Library',meetup:'Weekdays 5–8 PM · Weekends flexible',langs:'English, Hindi, Tamil',avatar:ua('1534528741775-53994a69daeb'),verif:['Email','Mobile','College','Address']},
+ {id:'rahul',name:'Rahul Menon',short:'Rahul M.',loc:LOC[1],dept:'Mechanical Engg · Final Year',role:'Bikes & Outdoors host',bio:'Weekend trekker and endurance cyclist. Bike chain, brakes, and tent poles are cleaned and checked before every handover.',since:2023,score:91,deals:27,rate:'4.8 ★ (21 reviews)',repeat:'9 repeat borrowers',reply:'~10 mins',respRate:'98% response rate',onTime:'97%',active:'Active 14m ago',hostel:'Sapphire Hostel · Mess Courtyard',meetup:'Mornings 7–9 AM or after 6 PM',langs:'English, Hindi, Malayalam',avatar:ua('1507003211169-0a1dd7228f2d'),verif:['Email','Mobile','College','Address']},
+ {id:'ananya',name:'Ananya Kapoor',short:'Ananya K.',loc:LOC[2],dept:'B.Des Product Design · Sem 6',role:'Thrift & Studio curator',bio:'Everything in my closet is freshly washed, steam-pressed, and accurately sized. Happy to let you check fit at pickup.',since:2022,score:88,deals:19,rate:'4.9 ★ (17 reviews)',repeat:'7 repeat borrowers',reply:'~12 mins',respRate:'96% response rate',onTime:'96%',active:'Active 28m ago',hostel:'North Wing Studio · Design Cafe',meetup:'Daily 1–2 PM or 5:30–7:30 PM',langs:'English, Hindi, Punjabi',avatar:ua('1494790108377-be9c29b29330'),verif:['Email','Mobile','College','Address']},
+ {id:'karthik',name:'Karthik Rao',short:'Karthik R.',loc:LOC[3],dept:'Product Analyst · Alumni',role:'Audio & Gadget host',bio:'Work hybrid from City Apartments. My projector, headphones, and adapters come with original cables and carry pouches.',since:2023,score:84,deals:22,rate:'4.7 ★ (18 reviews)',repeat:'6 repeat borrowers',reply:'~15 mins',respRate:'95% response rate',onTime:'95%',active:'Active 45m ago',hostel:'Tower 3, Gate Lobby · City Apts',meetup:'Weekdays after 7 PM · Weekends anytime',langs:'English, Kannada, Hindi',avatar:ua('1500648767791-00dcc994a43e'),verif:['Email','Mobile','College']},
+ {id:'meera',name:'Meera Nair',short:'Meera N.',loc:LOC[0],dept:'Hostel Rep · B.Tech ECE',role:'Books & Study Essentials',bio:'Lending previous-semester textbooks, scientific calculators, and lab manuals with sticky notes removed and clean pages.',since:2024,score:79,deals:14,rate:'4.8 ★ (12 reviews)',repeat:'5 repeat borrowers',reply:'~9 mins',respRate:'97% response rate',onTime:'94%',active:'Online now',hostel:'Lotus Hostel · Reading Room',meetup:'Between classes or 6–9 PM',langs:'English, Malayalam, Hindi',avatar:ua('1517841905240-472988babdf9'),verif:['Email','Mobile','College']},
+ {id:'arjun',name:'Arjun Patel',short:'Arjun P.',loc:LOC[3],dept:'MBA Operations · Year 2',role:'Furniture & City Mobility',bio:'Upgrading my apartment setup this semester—selling solid wood pieces and sharing city gear with quick QR handovers.',since:2023,score:93,deals:31,rate:'4.9 ★ (25 reviews)',repeat:'10 repeat borrowers',reply:'~8 mins',respRate:'100% response rate',onTime:'98%',active:'Active 19m ago',hostel:'Maple Court · Security Desk',meetup:'Evenings 6–9 PM · Sunday mornings',langs:'English, Gujarati, Hindi',avatar:ua('1519244703995-f4e0f30006d5'),verif:['Email','Mobile','College','Address']},
+ {id:'neha',name:'Neha Rao',short:'Neha Rao',loc:LOC[1],dept:'B.Arch · 4th Year',role:'Studio & Photo borrower',bio:'Borrows DSLRs, tripods, and power tools for studio jury weeks and weekend architecture walks.',since:2024,score:88,deals:16,rate:'4.9 ★ (14 reviews)',repeat:'4 repeat borrowers',reply:'~11 mins',respRate:'98% response rate',onTime:'97%',active:'Active 1h ago',hostel:'Architecture Block · Atrium',meetup:'Afternoons 2–6 PM',langs:'English, Hindi, Telugu',avatar:ua('1517365830460-955ce3ccd263'),verif:['Email','Mobile','College']},
+ {id:'rohit',name:'Rohit Verma',short:'Rohit Verma',loc:LOC[2],dept:'Sports Captain · B.Tech IT',role:'Events & Outdoor gear',bio:'Captains the college cricket & trekking club. Coordinates group gear rentals for college fests and weekend trails.',since:2023,score:76,deals:11,rate:'4.6 ★ (9 reviews)',repeat:'3 repeat borrowers',reply:'~18 mins',respRate:'92% response rate',onTime:'92%',active:'Active 2h ago',hostel:'Sports Complex · Pavilion',meetup:'Mornings 6–8 AM or 5–7 PM',langs:'English, Hindi',avatar:ua('1472099645785-5658abf4ff4e'),verif:['Email','Mobile','College']}
+];
+const OW=USERS.slice(0,6).map(u=>u.short);
+const P0='HP Pavilion Laptop|RENT|350|Electronics|Good|laptop|laptop;Scientific Calculator|BORROW|0|Electronics|Like new|phone|calc;Canon DSLR Camera|RENT|500|Cameras|Excellent|camera|camera;Engineering Maths Book|BORROW|0|Books|Good|book|book;Mountain Bicycle|RENT|100|Sports|Good|bike|bike;Study Table|SELL|1200|Furniture|Good|sofa|table;Pre-loved Denim Jacket|THRIFT|450|Fashion|Good|jacket|jacket;Nike Sneakers|THRIFT|900|Fashion|Like new|shoe|shoe;Wireless Headphones|SELL|1500|Electronics|Excellent|phones|phones;Projector|RENT|300|Electronics|Good|speaker|proj;Cricket Bat|BORROW|0|Sports|Good|bike|bat;Backpack|THRIFT|350|Accessories|Fair|bag|pack;Cordless Drill|BORROW|0|Tools|Good|drill|drill;Camping Tent|RENT|250|Sports|Good|tent|tent;Floral Kurti|THRIFT|280|Fashion|Excellent|dress|dress;Office Chair|SELL|2000|Furniture|Good|sofa|chair'.split(';').map((s,i)=>{const r=s.split('|'),u=USERS[i%6];return{id:i+1,name:r[0],type:r[1],price:+r[2],cat:r[3],cond:r[4],ic:r[5],img:IM[r[6]],imgs:[IM[r[6]]],loc:u.loc,owner:u.short,ownerId:u.id,trust:u.score,pop:i*37%100,desc:`${r[0]} in ${r[4].toLowerCase()} condition, shared by ${u.name} (${u.loc}). Pickup is arranged nearby with a QR handover and a digital condition report.`}});
+const ST={user:null,wish:[],mine:[],bk:[],rev:[],joined:[],disp:[],read:0,done:0,ret:4,late:0,qr:0,verif:['Email','Mobile','College'],slog:[{t:'Returned Mountain Bicycle on time',d:6,at:'3d ago'},{t:'College ID verified',d:6,at:'1w ago'},{t:'Account & mobile verified',d:33,at:'2w ago'}],inc:[{id:'BB2001',pid:2,by:'Neha Rao',uid:'neha',type:'BORROW',total:0,status:'Pending',score:88},{id:'BB2002',pid:3,by:'Rohit Verma',uid:'rohit',type:'RENT',total:1000,status:'Pending',score:76}]};
+try{Object.assign(ST,JSON.parse(localStorage.getItem('bb2')||'{}'))}catch(e){}
+if(!Array.isArray(ST.verif))ST.verif=['Email','Mobile','College'];if(!Array.isArray(ST.slog))ST.slog=[];if(typeof ST.ret!='number')ST.ret=4;if(typeof ST.late!='number')ST.late=0;if(typeof ST.qr!='number')ST.qr=0;
+const sv2=()=>{try{localStorage.setItem('bb2',JSON.stringify(ST))}catch(e){}};
+if(ST.mine.length)renderSecs(false,ST.mine);
+const VW={Email:7,Mobile:6,College:6,Address:6},TIERS=[
+ {min:90,name:'Platinum',col:'#0f7a56',bg:'#dff4ee',dep:1,depText:'100% deposit waived',limit:'Unlimited active borrows',desc:'Top-tier neighbour. Zero deposit on rentals and instant borrow approval.'},
+ {min:75,name:'Gold',col:'#1d4ed8',bg:'#dbeafe',dep:.5,depText:'50% off rental deposits',limit:'Up to 5 active borrows',desc:'Trusted borrower. Half-price deposits and priority owner replies.'},
+ {min:60,name:'Silver',col:'#8a6100',bg:'#fff3cd',dep:.25,depText:'25% off rental deposits',limit:'Up to 3 active borrows',desc:'Reliable member. Complete returns or verify address to reach Gold.'},
+ {min:0,name:'Starter',col:'#b42318',bg:'#fde2e2',dep:0,depText:'Standard deposit',limit:'Up to 2 active borrows',desc:'Verify your profile and return items on time to boost your score.'}];
+const getTier=s=>TIERS.find(t=>s>=t.min)||TIERS[3];
+function calcScore(o=ST){
+ const v=20+['Email','Mobile','College','Address'].reduce((a,k)=>a+(o.verif.includes(k)?VW[k]:0),0);
+ const r=Math.min(30,(o.ret||0)*6+(o.qr||0)*3);
+ const incAp=(o.inc||[]).filter(x=>x.status=='Approved'||x.status=='Verified').length;
+ const sh=Math.min(15,((o.mine||[]).length+incAp)*5);
+ const cm=Math.min(10,4+(o.joined||[]).length*3+(o.rev||[]).length*2);
+ const pen=(o.disp||[]).length*8+(o.late||0)*10;
+ const score=Math.max(0,Math.min(100,v+r+sh+cm-pen));
+ const tier=getTier(score);
+ const next=TIERS.slice().reverse().find(t=>t.min>score)||null;
+ return{score,tier,next,parts:{v,r,sh,cm,pen}};
+}
+const scoreData=()=>calcScore(ST);
+const logScore=(t,d)=>{ST.slog.unshift({t,d,at:'Just now'});if(ST.slog.length>20)ST.slog.length=20};
+const reqScore=p=>p.type=='RENT'?(p.price>=400?75:p.price>=250?65:55):p.type=='BORROW'?(p.cat=='Electronics'||p.cat=='Tools'?65:55):50;
+const all=()=>[...ST.mine,...P0],find=id=>all().find(p=>p.id==id),pr=n=>n?rs(n):'Free',cap=t=>t[0]+t.slice(1).toLowerCase();
+const findUser=k=>{
+ if(!k)return null;
+ if((k=='me'||k=='alex'||(ST.user&&(k==ST.user.uid||k==ST.user.name)))&&ST.user){
+  const b=USERS.find(u=>u.id==ST.user.uid);
+  return {id:ST.user.uid||'me',name:ST.user.name,short:ST.user.name,loc:b?.loc||LOC[0],dept:b?.dept||'Verified Campus Member',role:b?.role||'Community Sharer',bio:b?.bio||'Active neighbour sharing well-kept items and returning on time.',since:b?.since||2025,score:scoreData().score,deals:(b?.deals||12)+ST.done,rate:b?.rate||'4.9 ★ (11 reviews)',repeat:b?.repeat||'4 repeat borrowers',reply:b?.reply||'~10 mins',respRate:b?.respRate||'100% response rate',onTime:ST.late?'92%':'98%',active:'Online now',hostel:b?.hostel||'Campus Main Gate · Student Union',meetup:b?.meetup||'Weekdays 5–8 PM · Weekends flexible',langs:b?.langs||'English, Hindi',avatar:ST.user.avatar||b?.avatar||ua('1472099645785-5658abf4ff4e'),verif:ST.verif};
+ }
+ return USERS.find(u=>u.id==k||u.short==k||u.name==k)||null;
+};
+const av=(n,cls='')=>{const u=findUser(n),nm=u?u.name:(n||'U'),pic=u?.avatar;return `<span class="av ${cls}" style="background:hsl(${[...nm].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360} 50% 42%)">${pic?`<img src="${pic}" alt="${nm}" onerror="this.remove()">`:''}${nm[0]}</span>`};
+const NOTES=[['Your borrowing request was approved','2m ago'],['Your rental booking is confirmed','1h ago'],['Your return date is approaching','3h ago'],['Your product has been purchased','1d ago'],['Your TrustScore has been updated','2d ago'],['A new product is available in your community','3d ago']];
+const modal=h=>{const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="md">${h}</div>`;o.onclick=e=>{if(e.target==o)o.remove()};document.body.append(o);return o};
+const closeM=()=>$$('.ov').forEach(o=>o.remove());
+const ask=(m,fn)=>{const o=modal(`<h3>${m}</h3><div class="row" style="margin-top:18px;justify-content:flex-end"><button class="pill ghost sm" id="no">Cancel</button><button class="pill sm" id="ok">Confirm</button></div>`);o.querySelector('#no').onclick=closeM;o.querySelector('#ok').onclick=()=>{closeM();fn()}};
+const need=fn=>ST.user?fn():(toast('Please log in first'),location.hash='login');
+const V=Object.create(null),A=$('#app'),M=$('main'),FT=$('footer'),TM={borrow:'BORROW',rent:'RENT',sell:'SELL',thrift:'THRIFT'};
+const F={q:'',cat:'',type:'',max:5000,sort:'new',loc:'',cond:''};let sf='';
+const pc=p=>`<div class="card"><a href="#item-${p.id}" class="tile"><span class="badge">${p.type}</span>${imgTag(p.img||IM[p.ic],p.name)}${svg(p.ic)}</a><button class="heart ${ST.wish.includes(p.id)?'on':''}" aria-label="Save" onclick="wish(${p.id})">${heart}</button><div class="body"><h3>${p.name}</h3><div class="sub">${p.loc} · ${p.cond}</div><div class="row"><span class="price">${pr(p.price)}${p.type=='RENT'?'<small> / day</small>':''}</span><a class="pill sm" href="#item-${p.id}">View</a></div></div></div>`;
+function wish(id){const i=ST.wish.indexOf(id);i<0?ST.wish.push(id):ST.wish.splice(i,1);sv2();toast(i<0?'Saved to wishlist':'Removed from wishlist');rr()}
+/* BROWSE */
+const sel=(k,o,l)=>`<select data-f="${k}"><option value="">${l}</option>${o.map(x=>`<option ${F[k]==x?'selected':''}>${x}</option>`).join('')}</select>`;
+V.browse=()=>`<div class="head"><div><span class="num">Marketplace</span><h2>Browse nearby</h2></div><div class="row" style="gap:10px"><p id="cnt"></p><a class="pill sm" href="#list">+ Upload item</a></div></div><div class="tb"><input data-f="q" placeholder="Search items…" value="${F.q}">${sel('cat',CATS,'Category')}${sel('loc',LOC,'Location')}${sel('cond',CON,'Condition')}<select data-f="sort">${[['new','Newest'],['low','Price: low to high'],['high','Price: high to low'],['pop','Popularity']].map(o=>`<option value="${o[0]}" ${F.sort==o[0]?'selected':''}>${o[1]}</option>`).join('')}</select><label style="margin:0">Max <b id="mx"></b><input type="range" data-f="max" min="0" max="5000" step="100" value="${F.max}"></label></div><div class="tabs">${['','BORROW','RENT','SELL','THRIFT'].map(t=>`<button class="chip ${F.type==t?'on':''}" data-t="${t}">${t?cap(t):'All'}</button>`).join('')}</div><div class="grid" id="res"></div>`;
+function res(){const q=F.q.toLowerCase();const r=all().filter(p=>(!q||(p.name+p.cat).toLowerCase().includes(q))&&(!F.cat||p.cat==F.cat)&&(!F.type||p.type==F.type)&&p.price<=F.max&&(!F.loc||p.loc==F.loc)&&(!F.cond||p.cond==F.cond));r.sort((x,y)=>F.sort=='low'?x.price-y.price:F.sort=='high'?y.price-x.price:F.sort=='pop'?y.pop-x.pop:y.id-x.id);$('#res').innerHTML=r.map(pc).join('')||'<p class="empty show">No items match your filters.</p>';$('#cnt').textContent=r.length+' items available';$('#mx').textContent=rs(F.max)}
+document.addEventListener('input',e=>{const k=e.target.dataset?.f;if(!k||!$('#res'))return;F[k]=k=='max'?+e.target.value:e.target.value;clearTimeout(res.t);res.t=setTimeout(res,k=='q'?200:0)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t&&$('#res')){F.type=t.dataset.t;$$('[data-t]').forEach(c=>c.classList.toggle('on',c==t));res()}});
+/* ITEM */
+V.item=id=>{const p=find(id);if(!p)return'<p>Item not found.</p>';const sc=scoreData(),rq=reqScore(p),ok=sc.score>=rq,ou=findUser(p.ownerId||p.owner)||USERS[0],ot=getTier(ou.score),imgs=(p.imgs&&p.imgs.length)?p.imgs:[p.img||IM[p.ic]],lab={BORROW:'Request to borrow',RENT:'Book this item',SELL:'Buy now',THRIFT:'Purchase'}[p.type],rv=[...ST.rev.filter(r=>r.pid==p.id),{who:'Sneha T.',s:5,t:`Smooth handover with ${ou.name.split(' ')[0]} at ${ou.hostel.split('·')[0].trim()}, exactly as described.`},{who:'Vikram J.',s:4,t:`Super responsive (${ou.reply}) and very careful about condition checks.`}],rel=all().filter(x=>x.cat==p.cat&&x.id!=p.id).slice(0,3),days=Array.from({length:14},(_,i)=>`<b class="${(i*p.id)%5==3?'x':''}">${i+5}</b>`).join('');
+return `<a class="mut" href="#browse">← Back to marketplace</a><div class="two" style="margin-top:16px"><div><div class="tile big" id="main-tile"><span class="badge">${p.type}</span>${imgTag(imgs[0],p.name)}${svg(p.ic)}</div>${imgs.length>1?`<div class="thumbs">${imgs.map((u,i)=>`<img src="${u}" class="${i==0?'on':''}" onclick="swapImg(this)">`).join('')}</div>`:''}</div><div><span class="eyebrow">${p.cat}</span><h2 style="max-width:none">${p.name}</h2><div style="font-size:28px;margin:10px 0">${pr(p.price)}${p.type=='RENT'?'<span class="mut"> /day</span>':''}${p.type=='THRIFT'?`<s class="mut" style="font-size:16px"> ${rs(p.price*3)}</s>`:''}</div><p class="mut" style="line-height:1.6">${p.desc}</p><div class="pnl mut" style="margin:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px"><span>Condition: <b>${p.cond}</b></span><span>Location: <b>${p.loc}</b></span><span>Handover: <b>QR verified</b></span><span>Min. Borrow Score: <b>${rq}</b></span></div>
+<div class="pnl ow-card">
+ <div class="row" style="justify-content:flex-start;gap:12px;align-items:flex-start">
+  <a href="#user-${ou.id}">${av(ou.id,'md')}</a>
+  <div style="flex:1;min-width:180px">
+   <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><a href="#user-${ou.id}" style="text-decoration:none"><b>${ou.name}</b></a><span class="tg ${ot.name}">${ot.name} · ${ou.score}</span></div>
+   <div class="mut" style="font-size:13px;margin-top:2px">${ou.dept} · ${ou.role}</div>
+   <div class="mut" style="font-size:12px;margin-top:3px"><span class="ow-dot" style="background:${ou.active=='Online now'?'#2fb67a':'#9a9ca4'}"></span>${ou.active} · Member since ${ou.since}</div>
+  </div>
+ </div>
+ <p class="mut" style="font-size:13px;line-height:1.5">“${ou.bio}”</p>
+ <div class="ow-grid">
+  <div><span>Rating &amp; history</span><b>${ou.rate}</b></div>
+  <div><span>Reliability</span><b>${ou.deals} deals · ${ou.onTime} on-time</b></div>
+  <div><span>Response speed</span><b>${ou.reply} · ${ou.respRate}</b></div>
+  <div><span>Pickup landmark</span><b>${ou.hostel}</b></div>
+  <div><span>Meetup hours</span><b>${ou.meetup}</b></div>
+  <div><span>Verified &amp; repeat</span><b>${ou.verif.join(', ')} · ${ou.repeat}</b></div>
+ </div>
+ <div class="row" style="gap:8px;padding-top:4px"><a class="pill ghost sm" href="#user-${ou.id}">View full profile →</a><button class="pill ghost sm" onclick="msgOwner('${ou.name}')">Message ${ou.name.split(' ')[0]}</button></div>
+</div>
+<div class="pnl row" style="margin-top:12px;gap:12px;background:${ST.user?sc.tier.bg:'#f7f8fa'}"><div><b>${ST.user?`Your Borrow Score: ${sc.score}/100`:`Recommended Borrow Score: ${rq}+`}</b><div class="mut">${ST.user?(ok?`✔ Eligible · ${sc.tier.depText}`:`Needs ${rq-sc.score} more pts for instant approval`):'Log in or preview how Borrow Score unlocks deposit waivers'}</div></div><a class="chip" href="#score">${ST.user?sc.tier.name:'Score details'}</a></div><div class="row" style="margin-top:16px;gap:10px"><button class="pill" style="flex:1" onclick="act(${p.id})">${lab}</button><button class="pill ghost" onclick="wish(${p.id})">${ST.wish.includes(p.id)?'Saved ♥':'Save ♡'}</button></div></div></div>
+${p.type=='BORROW'||p.type=='RENT'?`<div class="pnl" style="margin-top:26px"><h3 style="margin-bottom:12px">Availability · next 14 days</h3><div class="cal">${days}</div><p class="mut" style="margin-top:8px;font-size:12px">Green = available, red = booked</p></div>`:''}
+<div class="g2"><div class="pnl"><div class="row"><h3>Reviews (${rv.length})</h3><button class="pill ghost sm" onclick="need(()=>reviewM(${p.id}))">Write review</button></div>${rv.map(r=>`<div class="sep"><b>${r.who}</b> ${'★'.repeat(r.s)}<div class="mut">${r.t}</div></div>`).join('')}</div><div class="pnl"><h3>Details</h3><table><tr><td>Category</td><td>${p.cat}</td></tr><tr><td>Condition</td><td>${p.cond}</td></tr><tr><td>Languages</td><td>${ou.langs}</td></tr><tr><td>Min. Borrow Score</td><td>${rq} / 100</td></tr></table></div></div>
+${rel.length?`<h3 style="margin:30px 0 14px;font-size:24px">Related products</h3><div class="grid">${rel.map(pc).join('')}</div>`:''}`};
+function swapImg(el){const t=$('#main-tile');let im=t.querySelector('img.ph');if(!im){im=document.createElement('img');im.className='ph';t.appendChild(im)}im.src=el.src;$$('.thumbs img').forEach(x=>x.classList.toggle('on',x==el))}
+function reviewM(pid){const o=modal(`<h3>Write a review</h3><label>Rating</label><select id="rs">${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select><label>Comment</label><textarea id="rt" rows="3"></textarea><button class="pill" style="margin-top:14px" id="mgo">Submit</button>`);o.querySelector('#mgo').onclick=()=>{const t=$('#rt').value.trim();if(!t)return toast('Please add a comment');ST.rev.push({pid,who:ST.user.name,s:+$('#rs').value,t});logScore('Wrote a community review',2);sv2();closeM();toast('Review submitted (+2 Borrow Score)');rr()}}
+function act(id){need(()=>{const p=find(id),sc=scoreData(),buy=p.type=='SELL'||p.type=='THRIFT',baseDep=p.type=='RENT'?p.price*2:0,dep=Math.round(baseDep*(1-sc.tier.dep)),o=modal(`<h3>${p.name}</h3><p class="mut">${buy?'Total: '+rs(p.price):p.type=='RENT'?`${rs(p.price)} / day · Deposit: ${dep?rs(dep):'Waived'} ${sc.tier.dep?`(${sc.tier.name} perk)`:''}`:'Free to borrow'}</p><div class="sep" style="font-size:13px">Your Borrow Score: <b>${sc.score}</b> <span class="tg ${sc.tier.name}">${sc.tier.name}</span></div>${buy?`<label>Meetup point</label><select>${LOC.map(l=>`<option>${l}</option>`).join('')}</select>`:'<label>From</label><input type="date" id="d1"><label>To</label><input type="date" id="d2">'}<label>Message to owner</label><textarea rows="2" placeholder="Hi! Is this still available?"></textarea><button class="pill" style="margin-top:14px;width:100%" id="mgo">Confirm</button>`);
+o.querySelector('#mgo').onclick=()=>{let d=1;if(!buy){const a=$('#d1').value,b=$('#d2').value;if(!a||!b||b<a)return toast('Choose valid dates');d=(new Date(b)-new Date(a))/864e5+1}ST.bk.push({id:'BB'+(1000+ST.bk.length*7+id),pid:id,type:p.type,status:buy?'Completed':'Pending',total:p.price*d,date:new Date().toLocaleDateString('en-IN'),score:sc.score});if(buy)ST.done++;sv2();closeM();toast(buy?'Purchase complete!':p.type=='RENT'?'Booking requested':'Borrow request sent')}})}
+/* LIST / UPLOAD */
+const L0=()=>({step:1,d:{type:'RENT',cat:'Electronics',cond:'Good',loc:LOC[0],imgs:[]}});let LS=L0();
+const saveL2=()=>{if(!$('#f-name'))return;const d=LS.d;d.name=$('#f-name').value;d.desc=$('#f-desc').value;d.cat=$('#f-cat').value;d.cond=$('#f-cond').value;d.loc=$('#f-loc').value;if($('#f-price'))d.price=+$('#f-price').value||''};
+function readImg(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),m=720,s=Math.min(1,m/Math.max(im.width,im.height));c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.82))};im.onerror=()=>res(fr.result);im.src=fr.result};fr.readAsDataURL(file)})}
+async function pickImg(files){saveL2();const list=[...files].filter(f=>f.type.startsWith('image/')).slice(0,4-(LS.d.imgs||[]).length);if(!list.length)return toast('Select image files (JPG, PNG, WebP)');LS.d.imgs=LS.d.imgs||[];for(const f of list)LS.d.imgs.push(await readImg(f));toast(list.length+' photo(s) uploaded');rr()}
+function dropImg(e){e.preventDefault();e.currentTarget.classList.remove('drag');pickImg(e.dataTransfer.files)}
+function rmImg(i){saveL2();LS.d.imgs.splice(i,1);rr()}
+function addSampleImg(){saveL2();LS.d.imgs=LS.d.imgs||[];if(LS.d.imgs.length>=4)return toast('Max 4 photos');LS.d.imgs.push(IM[CI[LS.d.cat]]||IM.camera);toast('Sample photo added');rr()}
+V.list=()=>{const d=LS.d,s=LS.step,imgs=d.imgs||[],body=s==1?`<h3>Choose a listing type</h3><div class="g4">${['BORROW','RENT','SELL','THRIFT'].map(t=>`<button class="pnl" style="text-align:left;cursor:pointer;font:inherit;${d.type==t?'border:2px solid var(--ink)':''}" onclick="LS.d.type='${t}';rr()"><b>${cap(t)}</b><p class="mut">${{BORROW:'Lend for free',RENT:'Earn per day',SELL:'Sell for a price',THRIFT:'Sell pre-loved'}[t]}</p></button>`).join('')}</div>`:s==2?`<h3>Details &amp; photos</h3><label>Item name</label><input id="f-name" placeholder="e.g. Sony Headphones, Tripod" value="${d.name||''}"><label>Description</label><textarea id="f-desc" rows="3" placeholder="Condition, what's included, pickup timings…">${d.desc||''}</textarea><div class="tb"><div><label>Category</label><select id="f-cat">${CATS.map(c=>`<option ${d.cat==c?'selected':''}>${c}</option>`).join('')}</select></div><div><label>Condition</label><select id="f-cond">${CON.map(c=>`<option ${d.cond==c?'selected':''}>${c}</option>`).join('')}</select></div><div><label>Location</label><select id="f-loc">${LOC.map(c=>`<option ${d.loc==c?'selected':''}>${c}</option>`).join('')}</select></div>${d.type=='BORROW'?'':`<div><label>${d.type=='RENT'?'Price per day (₹)':'Price (₹)'}</label><input type="number" min="1" id="f-price" value="${d.price||''}"></div>`}</div><label>Upload photos (${imgs.length}/4)</label><div class="upz" onclick="$('#f-img').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="dropImg(event)"><div><b>Drop item photos here or click to browse</b></div><div class="mut" style="font-size:12px;margin:4px 0 10px">JPG, PNG or WebP · First photo becomes the cover</div><button type="button" class="chip" onclick="event.stopPropagation();addSampleImg()">+ Use sample ${d.cat.toLowerCase()} photo</button><input type="file" id="f-img" accept="image/*" multiple hidden onchange="pickImg(this.files)"></div>${imgs.length?`<div class="up-grid">${imgs.map((u,i)=>`<div class="up-th"><img src="${u}">${i==0?'<span>Cover</span>':''}<button type="button" onclick="rmImg(${i})">×</button></div>`).join('')}</div>`:''}`:`<h3>Preview &amp; publish</h3><div class="grid" style="margin-top:14px;max-width:300px">${pc({...d,id:0,ic:CI[d.cat],img:imgs[0]||IM[CI[d.cat]],owner:ST.user?.name||'You',price:d.type=='BORROW'?0:d.price})}</div><p class="mut" style="margin-top:12px;font-size:13px">${imgs.length?`${imgs.length} uploaded photo(s) attached`:'Using default category photo (you can go back to upload your own)'}</p>`;
+return `<div style="max-width:760px;margin:0 auto"><span class="num">Step ${s} of 3</span><h2>Upload &amp; list an item</h2><div style="height:6px;background:var(--line);border-radius:6px;margin:16px 0 20px"><div style="height:6px;width:${s*33.3}%;background:var(--ink);border-radius:6px"></div></div><div class="pnl">${body}<div class="row" style="margin-top:22px">${s>1?'<button class="pill ghost" onclick="LS.step--;rr()">Back</button>':'<span></span>'}<button class="pill" onclick="lnext()">${s==3?'Publish item':'Continue'}</button></div></div></div>`};
+function publishMine(){const d=LS.d,imgs=d.imgs?.length?[...d.imgs]:[IM[CI[d.cat]]];const e={...d,id:100+ST.mine.length,ic:CI[d.cat],img:imgs[0],imgs,owner:ST.user.name,ownerId:ST.user.uid||'me',trust:scoreData().score,pop:99};ST.mine.unshift(e);logScore('Uploaded item: '+d.name,5);sv2();renderSecs(false,ST.mine);LS=L0();toast('Item uploaded & published! (+5 Borrow Score)');location.hash='item-'+e.id}
+function lnext(){const d=LS.d;if(LS.step==2){saveL2();d.name=(d.name||'').trim();d.desc=(d.desc||'').trim();d.price=d.type=='BORROW'?0:+d.price;if(d.name.length<3)return toast('Enter a product name');if(d.desc.length<10)return toast('Add a longer description');if(d.type!='BORROW'&&!(d.price>0))return toast('Enter a valid price')}
+if(LS.step==3){if(ST.user)return publishMine();const o=modal(`<h3>Log in to publish</h3><p class="mut">Sign in quickly as Demo User (Alex) to publish your uploaded item right away.</p><div class="row" style="margin-top:18px;gap:8px"><button class="pill sm" style="flex:1" id="qdemo">Demo Login &amp; Publish</button><button class="pill ghost sm" id="qlog">Full Login</button></div>`);o.querySelector('#qdemo').onclick=()=>{ST.user={name:'Alex Rivera',email:'demo@borrowbox.com',uid:'me',avatar:ua('1472099645785-5658abf4ff4e')};closeM();publishMine()};o.querySelector('#qlog').onclick=()=>{closeM();location.hash='login'};return}
+LS.step++;rr()}
+/* AUTH */
+V.login=a=>{const rg=a=='reg',fg=a=='forgot';return `<div style="max-width:420px;margin:0 auto" class="pnl"><h2 style="font-size:34px">${fg?'Reset password':rg?'Create account':'Welcome back'}</h2><p class="mut">${rg?'Join your campus community':'Log in to BorrowBox'}</p>${rg?'<label>Full name</label><input id="a-n"><label>Phone</label><input id="a-p" type="tel">':''}<label>Email</label><input id="a-e" value="${rg||fg?'':'demo@borrowbox.com'}">${fg?'':`<label>Password</label><input id="a-w" type="password" value="${rg?'':'demo123'}">`}<button class="pill" style="width:100%;margin-top:16px" onclick="auth('${a||''}')">${fg?'Send reset link':rg?'Register':'Log in'}</button>${a?'':'<button class="pill ghost" style="width:100%;margin-top:8px" onclick="toast(\'Browsing as guest\');location.hash=\'browse\'">Continue as guest</button>'}<p class="mut" style="margin-top:14px;text-align:center">${rg?'<a href="#login">Have an account? Log in</a>':fg?'<a href="#login">Back to login</a>':'<a href="#login-reg">Register</a> · <a href="#login-forgot">Forgot password?</a><br>Demo: demo@borrowbox.com / demo123'}</p></div>`};
+function auth(a){const e=$('#a-e').value.trim();if(!/\S+@\S+\.\S+/.test(e))return toast('Enter a valid email');if(a=='forgot'){toast('Reset link sent (demo)');return location.hash='login'}
+if(a=='reg'){const n=$('#a-n').value.trim();if(!n||$('#a-w').value.length<6)return toast('Name and 6+ char password required');ST.user={name:n,email:e,uid:'me',avatar:ua('1534528741775-53994a69daeb')}}else{if(e!='demo@borrowbox.com'||$('#a-w').value!='demo123')return toast('Use demo@borrowbox.com / demo123');ST.user={name:'Alex Rivera',email:e,uid:'me',avatar:ua('1472099645785-5658abf4ff4e')}}sv2();toast('Welcome, '+ST.user.name+'!');location.hash='dashboard'}
+const logout=()=>{ST.user=null;sv2();toast('Logged out');location.hash='home'};
+/* DASHBOARD */
+V.dashboard=tab=>{if(!ST.user){location.hash='login';return''}tab=tab||'bk';const B=ST.bk,sc=scoreData(),nm=b=>(find(b.pid)||{name:'Item'}).name,
+rows=B.filter(b=>!sf||b.status==sf).map(b=>`<tr><td>${nm(b)}</td><td>${b.id}</td><td>${cap(b.type)}</td><td>${pr(b.total)}</td><td><span class="tg ${b.status}">${b.status}</span></td><td style="display:flex;gap:6px">${b.status=='Approved'?'<a class="pill sm" href="#trust">QR</a>':''}${(b.status=='Approved'||b.status=='Verified')&&(b.type=='BORROW'||b.type=='RENT')?`<button class="pill ghost sm" onclick="retItem('${b.id}')">Return</button>`:''}</td></tr>`).join('')||'<tr><td>Nothing here yet.</td></tr>',
+body={bk:`<div class="tabs">${['','Pending','Approved','Verified','Completed','Rejected'].map(s=>`<button class="chip ${sf==s?'on':''}" onclick="sf='${s}';rr()">${s||'All'}</button>`).join('')}</div><div class="pnl tw"><table><tr><th>Item</th><th>ID</th><th>Type</th><th>Total</th><th>Status</th><th></th></tr>${rows}</table></div>`,
+req:`<div class="pnl tw"><table><tr><th>Item</th><th>Requester</th><th>Status</th><th>Action</th></tr>${[...ST.inc,...B].filter(b=>b.status=='Pending').map(b=>{const rq=b.uid?`<a href="#user-${b.uid}" style="text-decoration:none">${av(b.uid)} ${b.by}</a>`:(b.by?av(b.by)+' '+b.by:'You');return `<tr><td>${nm(b)}</td><td>${rq} · ${b.id} <span class="tg ${getTier(b.score||sc.score).name}">Score ${b.score||sc.score}</span></td><td><span class="tg Pending">Pending</span></td><td><button class="pill sm" onclick="setS('${b.id}','Approved')">Approve</button> <button class="pill ghost sm" onclick="ask('Reject this request?',()=>setS('${b.id}','Rejected'))">Reject</button></td></tr>`}).join('')||'<tr><td>No pending requests. Make a booking to test approvals.</td></tr>'}</table></div>`,
+list:`<div class="row" style="margin-bottom:14px"><span class="mut">${ST.mine.length} uploaded item(s)</span><a class="pill sm" href="#list">+ Upload item</a></div><div class="grid">${ST.mine.map(pc).join('')||'<p class="mut">You have not uploaded anything yet. <a href="#list">Upload an item</a></p>'}</div>`,
+wish:`<div class="grid">${ST.wish.map(find).filter(Boolean).map(pc).join('')||'<p class="mut">Your wishlist is empty.</p>'}</div>`,
+rev:`<div class="pnl">${ST.rev.map(r=>`<div class="sep"><b>${nm(r)}</b> ${'★'.repeat(r.s)}<div class="mut">${r.t}</div></div>`).join('')||'<p class="mut">No reviews yet.</p>'}</div>`,
+hist:`<div class="pnl tw"><table><tr><th>Date</th><th>ID</th><th>Amount</th><th>Status</th></tr>${B.map(b=>`<tr><td>${b.date}</td><td>${b.id}</td><td>${pr(b.total)}</td><td><span class="tg ${b.status}">${b.status}</span></td></tr>`).join('')||'<tr><td>No transactions.</td></tr>'}</table></div>`}[tab],
+tabs=[['bk','Borrowings & rentals'],['req','Requests'],['list','My listings'],['wish','Wishlist'],['rev','Reviews'],['hist','Transactions']],
+st=[['Active borrowings',B.filter(b=>b.type=='BORROW'&&b.status!='Rejected'&&b.status!='Completed').length],['Active rentals',B.filter(b=>b.type=='RENT'&&b.status!='Rejected'&&b.status!='Completed').length],['Listed products',ST.mine.length],['Completed',ST.done+12]];
+return `<span class="num">Dashboard</span><h2>Welcome back, ${ST.user.name}</h2><div class="g4">${st.map(s=>`<div class="pnl stat"><span class="mut">${s[0]}</span><b>${s[1]}</b></div>`).join('')}<a href="#score" class="pnl stat" style="text-decoration:none;color:inherit"><span class="mut">Borrow Score</span><b style="color:${sc.tier.col}">${sc.score} <small style="font-size:13px">${sc.tier.name}</small></b></a></div><div class="tabs">${tabs.map(t=>`<a class="chip ${tab==t[0]?'on':''}" href="#dashboard-${t[0]}">${t[1].replace('&','&amp;')}</a>`).join('')}<a class="chip" href="#score">Borrow Score</a><a class="chip" href="#trust">Trust &amp; Safety</a></div>${body}`};
+function setS(id,s){const b=[...ST.bk,...ST.inc].find(x=>x.id==id),was=b.status;b.status=s;if(s=='Approved'&&was=='Pending'&&b.by)logScore('Approved request '+b.id,5);sv2();toast('Request '+s.toLowerCase()+(s=='Approved'&&b.by?' (+5 Borrow Score)':''));rr()}
+function retItem(id){const b=ST.bk.find(x=>x.id==id);if(!b||b.status=='Completed')return;const o=modal(`<h3>Complete return · ${b.id}</h3><p class="mut">How was ${(find(b.pid)||{name:'the item'}).name} returned?</p><div class="row" style="margin-top:18px;gap:8px"><button class="pill sm" style="flex:1" id="rontime">On time (+6 pts)</button><button class="pill ghost sm" id="rlate">Late (-10 pts)</button></div>`);o.querySelector('#rontime').onclick=()=>{b.status='Completed';ST.ret++;ST.done++;logScore('Returned '+(find(b.pid)||{name:'item'}).name+' on time',6);sv2();closeM();toast('Returned on time! Borrow Score: '+scoreData().score);rr()};o.querySelector('#rlate').onclick=()=>{b.status='Completed';ST.late++;ST.done++;logScore('Late return: '+(find(b.pid)||{name:'item'}).name,-10);sv2();closeM();toast('Marked late (-10 Borrow Score)');rr()}}
+/* BORROW SCORE */
+let SIM=null;
+function simUpd(){if(!SIM)return;const s=calcScore(SIM);$('#sim-v').textContent=s.score;$('#sim-t').textContent=s.tier.name;$('#sim-t').className='tg '+s.tier.name;$('#sim-p').textContent=s.tier.depText+' · '+s.tier.limit;$('#sim-r').style.background=`conic-gradient(${s.tier.col} ${s.score*3.6}deg,var(--line) 0)`}
+V.score=()=>{const sc=scoreData(),p=sc.parts,mx=sc.next?sc.next.min:100,pct=Math.min(100,sc.score);
+SIM={verif:[...ST.verif],ret:ST.ret,qr:ST.qr,mine:[...ST.mine],inc:[...ST.inc],joined:[...ST.joined],rev:[...ST.rev],disp:[...ST.disp],late:ST.late};
+const rows=[
+ ['Identity & verification',p.v,45,ST.verif.includes('Address')?'All 4 verified':'<button class="chip" onclick="verAddr()">Verify Address (+6)</button>'],
+ ['On-time returns & QR',p.r,30,`${ST.ret} on-time · ${ST.qr} QR`],
+ ['Community sharing',p.sh,15,'<a class="chip" href="#list">List item (+5)</a>'],
+ ['Circles & reviews',p.cm,10,'<a class="chip" href="#circles">Circles (+3)</a>'],
+ ['Disputes & late penalties',-p.pen,0,p.pen?`${ST.disp.length} dispute(s), ${ST.late} late`:'Clean record']
+];
+return `<span class="num">Borrow Score</span><h2>Your reliability score</h2>
+<div class="g2">
+ <div class="pnl row" style="justify-content:flex-start;gap:22px">
+  <div class="rg" style="background:conic-gradient(${sc.tier.col} ${pct*3.6}deg,var(--line) 0)"><span>${sc.score}</span></div>
+  <div style="flex:1">
+   <span class="tg ${sc.tier.name}">${sc.tier.name} Tier</span>
+   <h3 style="margin-top:8px">${sc.tier.depText}</h3>
+   <p class="mut" style="margin-top:4px">${sc.tier.limit}. ${sc.tier.desc}</p>
+   <div class="sbar"><i style="width:${pct}%;background:${sc.tier.col}"></i></div>
+   <div class="mut" style="font-size:12px">${sc.next?`${mx-sc.score} pts to ${sc.next.name} (${mx}+)`:'Maximum tier unlocked!'}</div>
+  </div>
+ </div>
+ <div class="pnl">
+  <h3>Score breakdown</h3>
+  ${rows.map(r=>`<div class="sep row"><div><b>${r[0]}</b><div class="mut" style="font-size:12px">${r[2]?`${r[1]} / ${r[2]} pts`:`${r[1]} pts`}</div></div><div>${r[3]}</div></div>`).join('')}
+ </div>
+</div>
+<div class="g2">
+ <div class="pnl">
+  <div class="row"><h3>What-if simulator</h3><button class="pill ghost sm" onclick="SIM=null;rr()">Reset</button></div>
+  <p class="mut" style="margin-bottom:12px">Test how returns, listings, and delays change your Borrow Score.</p>
+  <div class="row" style="gap:16px;margin-bottom:14px">
+   <div class="rg" id="sim-r" style="width:96px;height:96px;font-size:24px;background:conic-gradient(${calcScore(SIM).tier.col} ${calcScore(SIM).score*3.6}deg,var(--line) 0)"><span id="sim-v" style="width:74px;height:74px">${calcScore(SIM).score}</span></div>
+   <div style="flex:1"><span id="sim-t" class="tg ${calcScore(SIM).tier.name}">${calcScore(SIM).tier.name}</span><div id="sim-p" class="mut" style="margin-top:6px">${calcScore(SIM).tier.depText} · ${calcScore(SIM).tier.limit}</div></div>
+  </div>
+  <label>On-time returns: <b id="sl-r">${SIM.ret}</b><input type="range" min="0" max="6" value="${SIM.ret}" oninput="SIM.ret=+this.value;$('#sl-r').textContent=this.value;simUpd()"></label>
+  <label>Items listed: <b id="sl-m">${SIM.mine.length}</b><input type="range" min="0" max="4" value="${SIM.mine.length}" oninput="SIM.mine=Array(+this.value).fill(1);$('#sl-m').textContent=this.value;simUpd()"></label>
+  <label>Late returns: <b id="sl-l">${SIM.late}</b><input type="range" min="0" max="3" value="${SIM.late}" oninput="SIM.late=+this.value;$('#sl-l').textContent=this.value;simUpd()"></label>
+ </div>
+ <div class="pnl">
+  <h3>Score activity</h3>
+  ${ST.slog.slice(0,6).map(e=>`<div class="sep row"><div><b>${e.t}</b><div class="mut" style="font-size:12px">${e.at}</div></div><span class="tg ${e.d>=0?'Verified':'Rejected'}">${e.d>=0?'+':''}${e.d}</span></div>`).join('')||'<p class="mut">No score activity yet.</p>'}
+ </div>
+</div>
+<div class="tier-g">${TIERS.slice().reverse().map(t=>`<div class="pnl" style="${sc.tier.name==t.name?'border:2px solid '+t.col:''}"><span class="tg ${t.name}">${t.name} · ${t.min}+</span><h3 style="margin:10px 0 4px">${t.depText}</h3><p class="mut" style="font-size:13px">${t.limit}</p></div>`).join('')}</div>`};
+function verAddr(){need(()=>{if(ST.verif.includes('Address'))return;ST.verif.push('Address');logScore('Address verified',6);sv2();toast('Address verified! +6 Borrow Score');rr()})}
+/* TRUST */
+function qr(seed){let h=0;for(const c of seed)h=(h*31+c.charCodeAt(0))>>>0;let s='';for(let y=0;y<11;y++)for(let x=0;x<11;x++){h=(h*1103515245+12345)>>>0;if((x<3&&y<3)||(x>7&&y<3)||(x<3&&y>7)||(h>>16)%2)s+=`<rect x="${x*10}" y="${y*10}" width="10" height="10"/>`}return `<svg viewBox="0 0 110 110" width="120" height="120" fill="#111214">${s}</svg>`}
+V.trust=()=>{if(!ST.user){location.hash='login';return''}const ap=[...ST.bk,...ST.inc].filter(b=>b.status=='Approved'||b.status=='Verified'),sc=scoreData();
+return `<span class="num">Trust &amp; Safety</span><h2>Safe by design</h2><div class="g2"><div class="pnl row" style="justify-content:flex-start;gap:20px"><div class="rg" style="background:conic-gradient(${sc.tier.col} ${sc.score*3.6}deg,var(--line) 0)"><span>${sc.score}</span></div><div style="flex:1"><span class="tg ${sc.tier.name}">${sc.tier.name} Borrow Score</span><h3 style="margin-top:6px">${sc.tier.depText}</h3><p class="mut">${ST.ret} on-time returns · ${ST.late} late · ${ST.disp.length} dispute(s)</p><a class="pill ghost sm" style="margin-top:10px" href="#score">View breakdown</a></div></div><div class="pnl"><h3 style="margin-bottom:12px">Verification</h3><div class="tabs" style="margin:0">${['Email','Mobile','College','Address'].map(v=>ST.verif.includes(v)?`<span class="tg Verified" style="padding:7px 13px">✔ ${v}</span>`:`<button class="chip" onclick="verAddr()">+ Verify ${v} (+6)</button>`).join('')}</div></div></div>
+<div class="g2"><div class="pnl"><h3>QR verification</h3>${ap.map(b=>`<div class="row" style="justify-content:flex-start;gap:16px;margin-top:14px">${qr(b.id)}<div><b>${(find(b.pid)||{}).name}</b><div class="mut">${b.id}</div>${b.status=='Verified'?'<span class="tg Verified">✔ Handover verified</span>':`<button class="pill sm" style="margin-top:8px" onclick="scan('${b.id}')">Simulate scan</button>`}</div></div>`).join('')||'<p class="mut" style="margin-top:10px">No approved bookings yet. Book an item, then approve it under Dashboard → Requests.</p>'}</div><div class="pnl"><h3>Digital condition certificate</h3><table><tr><td>Product</td><td>Canon DSLR Camera</td></tr><tr><td>Booking ID</td><td>BB1003</td></tr><tr><td>Collected / returned</td><td>12 Nov / 14 Nov</td></tr><tr><td>Before / after photos</td><td>3 / 3</td></tr><tr><td>Condition</td><td><span class="tg Verified">Unchanged</span></td></tr></table></div></div>
+<div class="g2"><div class="pnl"><h3>Report damage</h3><label>Booking</label><select id="ds-b">${ST.bk.map(b=>`<option>${b.id}</option>`).join('')||'<option>No bookings</option>'}</select><label>Description</label><textarea id="ds-d" rows="3"></textarea><label>Evidence photos</label><input type="file" multiple accept="image/*"><button class="pill" style="margin-top:14px" onclick="dispute()">Submit complaint</button></div><div class="pnl"><h3>Complaints</h3>${ST.disp.map(d=>`<div class="sep"><b>${d.b}</b> <span class="tg Pending">${d.s}</span><div class="mut">${d.t}</div></div>`).join('')||'<p class="mut">No complaints filed.</p>'}</div></div>`};
+function scan(id){const b=[...ST.bk,...ST.inc].find(x=>x.id==id);if(!b)return;b.status='Verified';if(!b.qrd){b.qrd=1;ST.qr++;logScore('QR handover verified ('+id+')',3)}ST.done++;sv2();modal(`<div style="text-align:center"><div style="font-size:54px">✅</div><h3>Verification successful</h3><p class="mut">Handover for ${id} confirmed. +3 Borrow Score!</p><button class="pill" style="margin-top:14px" onclick="closeM();rr()">Done</button></div>`)}
+function dispute(){const t=$('#ds-d').value.trim(),b=$('#ds-b').value;if(!ST.bk.length)return toast('You need a booking first');if(t.length<10)return toast('Describe the damage in more detail');ST.disp.unshift({b,t,s:'Pending'});logScore('Damage complaint filed ('+b+')',-8);sv2();toast('Complaint submitted (-8 Borrow Score)');rr()}
+/* CIRCLES */
+const CIR=[['ABC Engineering College',1240],['XYZ University',3180],['Green Valley Hostel',420],['City Apartments',760]];
+V.circles=()=>`<span class="num">Communities</span><div class="head" style="margin-bottom:16px"><div><h2>BorrowBox Circles</h2><p class="mut" style="margin-top:8px">Share with people you already know and trust.</p></div><a class="pill ghost sm" href="#profiles">Browse member profiles →</a></div><div class="g2">${CIR.map(c=>{const j=ST.joined.includes(c[0]),ps=P0.filter(p=>p.loc==c[0]),ms=USERS.filter(u=>u.loc==c[0]);return `<div class="pnl"><div class="row"><div><h3>${c[0]}</h3><div class="mut">${(c[1]+(j?1:0)).toLocaleString('en-IN')} members · ${ps.length} products</div></div><button class="pill ${j?'ghost ':''}sm" onclick="join('${c[0]}')">${j?'Joined ✔':'Join'}</button></div><div class="row" style="justify-content:flex-start;gap:6px;margin-top:12px">${ms.map(u=>`<a href="#user-${u.id}" title="${u.name}" style="text-decoration:none">${av(u.id)}</a>`).join('')}<span class="mut" style="font-size:12px">${ms.map(u=>u.short).join(', ')}</span></div><div class="tabs">${ps.map(p=>`<a class="chip" href="#item-${p.id}">${p.name}</a>`).join('')}</div></div>`}).join('')}</div>`;
+function join(n){need(()=>{const j=ST.joined.includes(n);ask((j?'Leave ':'Join ')+n+'?',()=>{j?ST.joined.splice(ST.joined.indexOf(n),1):ST.joined.push(n);logScore((j?'Left ':'Joined ')+n,j?-3:3);sv2();toast(j?'Left circle':'Joined '+n+' (+3 Borrow Score)');rr()})})}
+/* MOCK USER PROFILES */
+let PF='';
+V.profiles=()=>{const list=USERS.filter(u=>!PF||u.loc==PF);
+return `<span class="num">Community</span><div class="head" style="margin-bottom:16px"><div><h2>Neighbour profiles</h2><p class="mut" style="margin-top:8px">Verified members sharing items around you. Click any profile or switch demo user.</p></div>${ST.user?`<a class="pill ghost sm" href="#user-me">My profile</a>`:''}</div><div class="tabs">${['',...LOC].map(l=>`<button class="chip ${PF==l?'on':''}" onclick="PF='${l}';rr()">${l||'All neighbourhoods'}</button>`).join('')}</div><div class="g2">${list.map(u=>{const t=getTier(u.score),cnt=all().filter(p=>p.ownerId==u.id||p.owner==u.short).length;return `<div class="pnl prof-card"><div class="row" style="justify-content:flex-start;gap:14px"><a href="#user-${u.id}">${av(u.id,'lg')}</a><div style="flex:1"><div class="row"><h3><a href="#user-${u.id}" style="text-decoration:none">${u.name}</a></h3><span class="tg ${t.name}">Score ${u.score} · ${t.name}</span></div><div class="mut" style="font-size:13px">${u.role}</div><div class="mut" style="font-size:12px;margin-top:2px">${u.loc} · ${u.deals} deals · ${cnt} listing(s)</div></div></div><p class="mut" style="font-size:14px;line-height:1.5">${u.bio}</p><div class="row"><a class="pill sm" href="#user-${u.id}">View profile</a><button class="pill ghost sm" onclick="useProfile('${u.id}')">Demo as ${u.name.split(' ')[0]}</button></div></div>`}).join('')}</div>`};
+function useProfile(id){const u=USERS.find(x=>x.id==id);if(!u)return;ST.user={name:u.name,email:u.id+'@borrowbox.com',uid:u.id,avatar:u.avatar};sv2();toast('Signed in as '+u.name);rr()}
+function msgOwner(name){const o=modal(`<h3>Message ${name}</h3><label>Your message</label><textarea id="mo-t" rows="3" placeholder="Hi ${name.split(' ')[0]}, I'd love to coordinate a pickup!"></textarea><button class="pill" style="margin-top:14px;width:100%" id="mo-s">Send message</button>`);o.querySelector('#mo-s').onclick=()=>{if(!$('#mo-t').value.trim())return toast('Enter a message');closeM();toast('Message sent to '+name)}}
+V.user=id=>{const u=findUser(id);if(!u)return'<p>Profile not found.</p>';const t=getTier(u.score),items=all().filter(p=>p.ownerId==u.id||p.owner==u.short||p.owner==u.name),isMe=ST.user&&(u.id==ST.user.uid||u.id=='me');
+return `<a class="mut" href="#profiles">← All member profiles</a>
+<div class="pnl" style="margin-top:16px"><div class="row" style="justify-content:flex-start;gap:20px;flex-wrap:wrap">${av(u.id,'lg')}<div style="flex:1;min-width:220px"><div class="row" style="justify-content:flex-start;gap:10px;flex-wrap:wrap"><h2 style="margin:0;font-size:32px">${u.name}</h2><span class="tg ${t.name}">${t.name} · ${u.score}/100</span></div><div class="mut" style="margin:4px 0">${u.dept} · ${u.role}</div><div class="mut" style="font-size:13px"><span class="ow-dot" style="background:${u.active=='Online now'?'#2fb67a':'#9a9ca4'}"></span>${u.active} · ${u.loc} · Member since ${u.since}</div><div class="tabs" style="margin:10px 0 0">${u.verif.map(v=>`<span class="tg Verified">✔ ${v}</span>`).join('')}</div></div><div class="row" style="gap:8px">${isMe?'<a class="pill ghost sm" href="#list">+ Upload item</a>':'<button class="pill sm" onclick="msgOwner(\''+u.name+'\')">Message</button>'}<a class="pill ghost sm" href="#score">Borrow Score</a></div></div><p class="mut" style="margin-top:16px;line-height:1.6">“${u.bio}”</p><div class="ow-grid" style="margin-top:14px"><div><span>Rating</span><b>${u.rate}</b></div><div><span>Pickup landmark</span><b>${u.hostel}</b></div><div><span>Meetup hours</span><b>${u.meetup}</b></div><div><span>Response &amp; languages</span><b>${u.reply} (${u.respRate}) · ${u.langs}</b></div></div></div>
+<div class="g4"><div class="pnl stat"><span class="mut">Borrow Score</span><b style="color:${t.col}">${u.score}</b></div><div class="pnl stat"><span class="mut">Completed deals</span><b>${u.deals}</b></div><div class="pnl stat"><span class="mut">On-time returns</span><b>${u.onTime}</b></div><div class="pnl stat"><span class="mut">Repeat borrowers</span><b>${u.repeat.split(' ')[0]}</b></div></div>
+<h3 style="margin:24px 0 14px;font-size:24px">Items from ${u.name.split(' ')[0]}</h3>
+<div class="grid">${items.map(pc).join('')||'<p class="mut">No active listings yet.</p>'}</div>`};
+/* ADMIN */
+const AT=[['users','Users'],['products','Products'],['bookings','Bookings'],['sales','Sales'],['thrift','Thrift'],['disputes','Disputes'],['comm','Communities']];
+V.admin=t=>{t=t||'users';const bars=(v,l)=>`<div class="br">${v.map((x,i)=>`<div style="height:${x/Math.max(...v)*100}%"><span>${l[i]}</span></div>`).join('')}</div>`,m=['Jul','Aug','Sep','Oct','Nov','Dec'],
+tb={users:[['Name','Email','Status'],OW.map((o,i)=>[o,o.split(' ')[0].toLowerCase()+'@mail.com',i==4?'Pending':'Verified'])],products:[['Item','Type','Owner'],all().slice(0,10).map(p=>[p.name,p.type,p.owner])],bookings:[['ID','Item','Status'],[['BB1001','Laptop','Approved'],['BB1002','Camera','Pending'],['BB1003','Tripod','Completed']]],sales:[['Item','Price','Status'],all().filter(p=>p.type=='SELL').map(p=>[p.name,rs(p.price),'Completed'])],thrift:[['Item','Price','Status'],all().filter(p=>p.type=='THRIFT').map(p=>[p.name,rs(p.price),'Verified'])],disputes:[['Booking','Issue','Status'],[...ST.disp.map(d=>[d.b,d.t.slice(0,30),d.s]),['BB1002','Screen scratch','Under Review']]],comm:[['Community','Members','Status'],CIR.map(c=>[c[0],c[1],'Verified'])]}[t];
+return `<span class="num">Admin</span><h2>Admin dashboard</h2><div class="g4">${[['Total users','5,600'],['Total products',all().length],['Active bookings','142'],['Completed','1,208'],['Pending disputes',ST.disp.length+3]].map(s=>`<div class="pnl stat"><span class="mut">${s[0]}</span><b>${s[1]}</b></div>`).join('')}</div><div class="g2"><div class="pnl"><h3 style="margin-bottom:14px">User growth</h3>${bars([120,180,260,340,450,610],m)}</div><div class="pnl"><h3 style="margin-bottom:14px">Transactions</h3>${bars([40,65,60,92,110,134],m)}</div></div><div class="tabs">${AT.map(a=>`<a class="chip ${t==a[0]?'on':''}" href="#admin-${a[0]}">${a[1]}</a>`).join('')}</div><div class="pnl tw"><table><tr>${tb[0].map(h=>`<th>${h}</th>`).join('')}</tr>${tb[1].map(r=>`<tr>${r.map((c,i)=>`<td>${i==r.length-1?`<span class="tg ${String(c).split(' ')[0]}">${c}</span>`:c}</td>`).join('')}</tr>`).join('')}</table></div>`};
+/* NAV, MENUS, ROUTER */
+function chrome(){const un=NOTES.length-ST.read,r=location.hash.slice(1).split('-')[0],sc=scoreData();$('#acct').innerHTML=`<a class="pill ghost sm" href="#browse">Browse</a><a class="sc-chip" href="#score"><i style="background:${sc.tier.col}"></i>Score ${ST.user?sc.score:'· '+sc.tier.name}</a><button class="pill ghost sm" onclick="menu('n')">Alerts${un?' · '+un:''}</button>${ST.user?`<button class="pill ghost sm" onclick="menu('u')">${ST.user.name.split(' ')[0]} ▾</button>`:'<a class="pill ghost sm" href="#login">Log in</a>'}`;if(V[r])$$('#links a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')=='#'+r))}
+function menu(k){const o=$('.dd');o?.remove();if(o?.dataset.k==k)return;const sc=scoreData(),d=document.createElement('div');d.className='dd';d.dataset.k=k;d.innerHTML=k=='n'?NOTES.map((n,i)=>`<div class="${i>=ST.read?'un':''}">${n[0]}<small>${n[1]}</small></div>`).join('')+'<a onclick="readAll()">Mark all read</a>':ST.user?`<div class="row" style="justify-content:flex-start;gap:10px">${av(ST.user.uid||'me')}<div><b>${ST.user.name}</b><small>${ST.user.email}</small></div></div><a href="#user-me">My profile</a><a href="#list">Upload an item</a><a href="#profiles">Member profiles</a><a href="#score">Borrow Score <span class="tg ${sc.tier.name}" style="float:right">${sc.score}</span></a><a href="#dashboard">Dashboard</a><a href="#trust">Trust &amp; Safety</a><a href="#admin">Admin</a><a onclick="logout()">Log out</a>`:'<a href="#login">Log in</a><a href="#profiles">Member profiles</a><a href="#list">Upload an item</a>';d.onclick=e=>{if(e.target.closest('a[href]'))d.remove()};document.body.append(d)}
+const readAll=()=>{ST.read=NOTES.length;sv2();chrome();$('.dd')?.remove()};
+const rr=()=>route(1);
+function route(keep){const h=location.hash.slice(1),[r,a]=h.split('-'),v=V[r],y=scrollY;M.style.display=FT.style.display=v?'none':'';A.style.display=v?'':'none';
+if(v){if(r=='browse'&&!keep)F.type=TM[a]||'';A.innerHTML=v(a)||'';if(r=='browse')res();scrollTo(0,keep?y:0)}else if(h)setTimeout(()=>document.getElementById(h)?.scrollIntoView(),0);chrome()}
+addEventListener('hashchange',()=>{closeM();$('.dd')?.remove();route()});
+$('#list').onclick=()=>location.hash='list';
+route();
+</script>
+</body>
+</html>
